@@ -8,6 +8,7 @@ import { MealLogModule } from './meal-log/meal-log.module';
 import { GoalModule } from './goal/goal.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { HistoryModule } from './history/history.module';
+import { RunModule } from './run/run.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { HistoryModule } from './history/history.module';
     GoalModule,
     DashboardModule,
     HistoryModule,
+    RunModule,
   ],
   controllers: [],
   providers: [],

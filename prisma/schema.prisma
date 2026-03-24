@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,96 +7,158 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id            String         @id @default(uuid())
-  email         String         @unique
-  password      String?
-  googleId      String?        @unique
-  profile       Profile?
-  refreshTokens RefreshToken[]
-  runningLogs   RunningLog[]
-  mealLogs      MealLog[]
-  goal          Goal?
-  dailySummaries DailySummary[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+model dailysummary {
+  id               String   @id
+  userId           String
+  date             DateTime @default(now())
+  totalCaloriesIn  Float    @default(0)
+  totalCaloriesOut Float    @default(0)
+  netCalories      Float    @default(0)
+  totalDistanceKm  Float    @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime
+  user             user     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "DailySummary_userId_fkey")
+
+  @@unique([userId, date], map: "DailySummary_userId_date_key")
 }
 
-model Profile {
-  id        String    @id @default(uuid())
-  userId    String    @unique
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+model goal {
+  id                    String   @id
+  userId                String   @unique(map: "Goal_userId_key")
+  dailyCalorieTarget    Float?
+  weeklyRunningTargetKm Float?
+  targetWeightKg        Float?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime
+  user                  user     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "Goal_userId_fkey")
+}
+
+model meallog {
+  id        String   @id
+  userId    String
+  date      DateTime @default(now())
+  mealType  String
+  foodName  String
+  calories  Float
+  protein   Float?
+  carbs     Float?
+  fat       Float?
+  quantity  Float    @default(1)
+  note      String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "MealLog_userId_fkey")
+
+  @@index([userId], map: "MealLog_userId_fkey")
+}
+
+model profile {
+  id        String    @id
+  userId    String    @unique(map: "Profile_userId_key")
   fullName  String
   gender    String?
   birthDate DateTime?
   heightCm  Float?
   weightKg  Float?
   createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  updatedAt DateTime
+  avatar    String?
+  user      user      @relation(fields: [userId], references: [id], onDelete: Cascade, map: "Profile_userId_fkey")
 }
 
-model RefreshToken {
-  id        String   @id @default(uuid())
+model refreshtoken {
+  id        String   @id
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  token     String   @unique @db.VarChar(512)
+  token     String   @unique(map: "RefreshToken_token_key") @db.VarChar(512)
   expiresAt DateTime
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime
+  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "RefreshToken_userId_fkey")
+
+  @@index([userId], map: "RefreshToken_userId_fkey")
 }
 
-model RunningLog {
-  id              String   @id @default(uuid())
+model runninglog {
+  id              String   @id
   userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   date            DateTime @default(now())
   distanceKm      Float
   durationMinutes Int
   caloriesBurned  Float
   note            String?  @db.Text
   createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  updatedAt       DateTime
+  user            user     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "RunningLog_userId_fkey")
+
+  @@index([userId], map: "RunningLog_userId_fkey")
 }
 
-model MealLog {
-  id             String   @id @default(uuid())
-  userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  date           DateTime @default(now())
-  mealType       String   // BREAKFAST, LUNCH, DINNER, SNACK
-  foodName       String
-  calories       Float
-  protein        Float?
-  carbs          Float?
-  fat            Float?
-  quantity       Float    @default(1)
-  note           String?  @db.Text
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+model runpoint {
+  id           String     @id
+  runSessionId String
+  lat          Float
+  lng          Float
+  altitude     Float?
+  accuracy     Float?
+  speed        Float?
+  heading      Float?
+  recordedAt   DateTime   @default(now())
+  runsession   runsession @relation(fields: [runSessionId], references: [id], onDelete: Cascade, map: "RunPoint_runSessionId_fkey")
+
+  @@index([runSessionId, recordedAt], map: "RunPoint_runSessionId_recordedAt_idx")
 }
 
-model Goal {
-  id                     String   @id @default(uuid())
-  userId                 String   @unique
-  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  dailyCalorieTarget     Float?
-  weeklyRunningTargetKm  Float?
-  targetWeightKg         Float?
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
-}
-
-model DailySummary {
-  id              String   @id @default(uuid())
+model runsession {
+  id              String            @id
   userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  date            DateTime @default(now())
-  totalCaloriesIn Float    @default(0)
-  totalCaloriesOut Float   @default(0)
-  netCalories     Float    @default(0)
-  totalDistanceKm Float    @default(0)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  status          runsession_status @default(IN_PROGRESS)
+  startedAt       DateTime          @default(now())
+  endedAt         DateTime?
+  durationSeconds Int               @default(0)
+  distanceMeters  Float             @default(0)
+  avgPace         String?
+  avgSpeedKmh     Float?            @default(0)
+  caloriesBurned  Float?            @default(0)
+  note            String?           @db.Text
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime
+  runpoint        runpoint[]
+  user            user              @relation(fields: [userId], references: [id], onDelete: Cascade, map: "RunSession_userId_fkey")
 
-  @@unique([userId, date])
+  @@index([userId, startedAt], map: "RunSession_userId_startedAt_idx")
+}
+
+model user {
+  id           String         @id
+  email        String         @unique(map: "User_email_key")
+  password     String?
+  googleId     String?        @unique(map: "User_googleId_key")
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime
+  dailysummary dailysummary[]
+  goal         goal?
+  meallog      meallog[]
+  profile      profile?
+  refreshtoken refreshtoken[]
+  runninglog   runninglog[]
+  runsession   runsession[]
+  userstats    userstats?
+}
+
+model userstats {
+  id                   String   @id
+  userId               String   @unique(map: "UserStats_userId_key")
+  totalDistanceMeters  Float    @default(0)
+  totalDurationSeconds Int      @default(0)
+  totalCaloriesBurned  Float    @default(0)
+  totalRuns            Int      @default(0)
+  updatedAt            DateTime
+  user                 user     @relation(fields: [userId], references: [id], onDelete: Cascade, map: "UserStats_userId_fkey")
+}
+
+enum runsession_status {
+  IN_PROGRESS
+  PAUSED
+  COMPLETED
+  CANCELLED
 }

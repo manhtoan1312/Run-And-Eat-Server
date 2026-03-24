@@ -17,6 +17,7 @@ const meal_log_module_1 = require("./meal-log/meal-log.module");
 const goal_module_1 = require("./goal/goal.module");
 const dashboard_module_1 = require("./dashboard/dashboard.module");
 const history_module_1 = require("./history/history.module");
+const run_module_1 = require("./run/run.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -34,6 +35,7 @@ exports.AppModule = AppModule = __decorate([
             goal_module_1.GoalModule,
             dashboard_module_1.DashboardModule,
             history_module_1.HistoryModule,
+            run_module_1.RunModule,
         ],
         controllers: [],
         providers: [],

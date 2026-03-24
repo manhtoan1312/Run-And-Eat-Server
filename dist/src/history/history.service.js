@@ -29,6 +29,7 @@ let HistoryService = class HistoryService {
         }
         let mealLogs = [];
         let runningLogs = [];
+        let runSessions = [];
         if (type === 'all' || type === 'meals') {
             mealLogs = await this.prisma.mealLog.findMany({
                 where,
@@ -39,6 +40,21 @@ let HistoryService = class HistoryService {
             runningLogs = await this.prisma.runningLog.findMany({
                 where,
                 orderBy: { date: 'desc' },
+            });
+            const sessionWhere = {
+                userId,
+                status: 'COMPLETED'
+            };
+            if (startDate || endDate) {
+                sessionWhere.startedAt = {};
+                if (startDate)
+                    sessionWhere.startedAt.gte = new Date(startDate);
+                if (endDate)
+                    sessionWhere.startedAt.lte = new Date(endDate);
+            }
+            runSessions = await this.prisma.runSession.findMany({
+                where: sessionWhere,
+                orderBy: { startedAt: 'desc' },
             });
         }
         const groupsMap = new Map();
@@ -82,6 +98,17 @@ let HistoryService = class HistoryService {
         };
         mealLogs.forEach((m) => processItem(m, 'MEAL'));
         runningLogs.forEach((r) => processItem(r, 'RUN'));
+        runSessions.forEach((s) => {
+            processItem({
+                id: s.id,
+                date: s.startedAt,
+                distanceKm: s.distanceMeters / 1000,
+                durationMinutes: Math.round(s.durationSeconds / 60),
+                caloriesBurned: s.caloriesBurned,
+                note: s.note,
+                isRealtime: true,
+            }, 'RUN');
+        });
         const result = Array.from(groupsMap.values()).map((g) => ({
             ...g,
             summary: {
